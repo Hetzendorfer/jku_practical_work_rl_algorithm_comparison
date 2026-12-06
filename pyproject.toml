@@ -1,0 +1,27 @@
+[project]
+name = "jku-practical-work-rl-algorithm-comparison"
+version = "0.1.0"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "altair[all]>=6.3.0",
+    "gymnasium[box2d]>=1.4,<2",
+    "matplotlib>=3.11.2",
+    "numpy",
+    "pandas>=3.1.2",
+    "tensorboard",
+    "torch",
+    "tyro",
+]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu130", marker = "sys_platform == 'win32' and platform_machine == 'AMD64'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
