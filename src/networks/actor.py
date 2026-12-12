@@ -10,7 +10,7 @@ class Actor(nn.Module):
             nn.Linear(observation_dim, 64),
             nn.Tanh(),
             nn.Linear(64, 64),
-            nn.Tanh,
+            nn.Tanh(),
             nn.Linear(64, action_dim)
         )
 
