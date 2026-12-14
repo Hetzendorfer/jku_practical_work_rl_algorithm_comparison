@@ -21,13 +21,13 @@ def rollout_buffer(n_timesteps, observation_dim):
     return (
         torch.zeros((n_timesteps, observation_dim)),
         torch.zeros(n_timesteps, dtype=torch.long),
-        torch.zeros(num_timesteps),
-        torch.zeros(num_timesteps),
-        torch.zeros(num_timesteps),
-        torch.zeros(num_timesteps, dtype=torch.bool)
+        torch.zeros(n_timesteps),
+        torch.zeros(n_timesteps),
+        torch.zeros(n_timesteps),
+        torch.zeros(n_timesteps, dtype=torch.bool)
     )
 
-def train(n_iterations: int, n_timesteps: int, num_epochs: int, rnd_seed = 42):
+def train(n_iterations: int, n_timesteps: int, num_epochs: int, rnd_seed = 42, log = False):
     global_step = 0
 
     observation, _ = env.reset(seed=rnd_seed)
@@ -37,6 +37,8 @@ def train(n_iterations: int, n_timesteps: int, num_epochs: int, rnd_seed = 42):
     for iteration in range(n_iterations):
         # Rollout sammeln
         for timestep in range(n_timesteps):
+            global_step += 1
+
             with torch.no_grad():
                 distribution = actor.get_distribution(observation)
                 action = distribution.sample()
@@ -64,8 +66,12 @@ def train(n_iterations: int, n_timesteps: int, num_epochs: int, rnd_seed = 42):
             # Actor und Critic trainieren
             pass
 
+    if log:
+        print(observations, actions, log_probs, rewards, values, dones)
+
 
 train(1, 128, 1, 42)
+train(2, 5, 1, 42, True)
 
 #iterate
 
