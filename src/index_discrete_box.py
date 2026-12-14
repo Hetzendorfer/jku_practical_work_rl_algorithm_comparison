@@ -18,21 +18,20 @@ print(action_dim)
 actor = Actor(observation_dim, action_dim)
 critic = Critic(observation_dim)
 
-observation, _ = env.reset(seed=42)
-
-state = torch.as_tensor(observation, dtype=torch.float32).flatten()
+batch_size = 5
+states = torch.randn(batch_size, observation_dim)
 
 with torch.no_grad():
-    distribution = actor.get_distribution(state)
+    distribution = actor.get_distribution(states)
 
     action = distribution.sample()
     log_prob = distribution.log_prob(action)
-    value = critic(state)
+    value = critic(states)
 
-print("Observation:", state)
-print("Probabilities:", distribution.probs)
-print("Action:", action)
-print("Log Probability:", log_prob)
-print("State Value:", value)
+print("Observation:", states.shape)
+print("Probabilities:", distribution.probs.shape)
+print("Action:", action.shape)
+print("Log Probability:", log_prob.shape)
+print("State Value:", value.shape)
 
 env.close()
