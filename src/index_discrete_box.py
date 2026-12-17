@@ -121,6 +121,9 @@ def train(n_iterations: int, n_timesteps: int, num_epochs: int, rnd_seed = 42, l
             print("Advantages:", advantages)
             print("Policy Loss:", policy_loss)
 
+            new_values = critic(observations)
+            value_loss = torch.mean(torch.pow(new_values - (advantages + values), 2))
+
     if log:
         print(observations, actions, log_probs, rewards, values, truncateds, terminateds)
 
