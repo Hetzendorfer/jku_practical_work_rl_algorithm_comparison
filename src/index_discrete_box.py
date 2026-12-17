@@ -24,15 +24,19 @@ def rollout_buffer(n_timesteps, observation_dim):
         torch.zeros(n_timesteps),
         torch.zeros(n_timesteps),
         torch.zeros(n_timesteps),
+        torch.zeros(n_timesteps, dtype=torch.bool),
         torch.zeros(n_timesteps, dtype=torch.bool)
     )
 
 def train(n_iterations: int, n_timesteps: int, num_epochs: int, rnd_seed = 42, log = False):
+    torch.manual_seed(rnd_seed)
+    np.random.seed(rnd_seed)
+
     global_step = 0
 
-    observation, _ = env.reset(seed=rnd_seed)
+    observation, _ = env.reset()
     observation = torch.as_tensor(observation, dtype=torch.float32)
-    observations, actions, log_probs, rewards, values, dones = rollout_buffer(n_timesteps, observation_dim)
+    observations, actions, log_probs, rewards, values, terminateds, truncateds = rollout_buffer(n_timesteps, observation_dim)
 
     for iteration in range(n_iterations):
         # Rollout sammeln
@@ -45,18 +49,20 @@ def train(n_iterations: int, n_timesteps: int, num_epochs: int, rnd_seed = 42, l
                 log_prob = distribution.log_prob(action)
                 value = critic(observation)
 
-            next_observation, reward, terminated, truncated, info = env.step(action.item())
-            done = terminated or truncated
+            next_observation, reward, terminated, truncated, _ = env.step(action.item())
 
             observations[timestep] = observation
             actions[timestep] = action
             log_probs[timestep] = log_prob
             rewards[timestep] = reward
             values[timestep] = value
-            dones[timestep] = done
+            terminateds[timestep] = terminated
+            truncateds[timestep] = truncated
+
+            done = terminated or truncated
 
             if done:
-                next_observation, _ = env.reset(seed=rnd_seed)
+                next_observation, _ = env.reset()
 
             observation = torch.as_tensor(next_observation, dtype=torch.float32)
 
