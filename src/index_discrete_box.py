@@ -28,7 +28,7 @@ def rollout_buffer(n_timesteps, observation_dim):
         torch.zeros(n_timesteps, dtype=torch.bool)
     )
 
-def train(n_iterations: int, n_timesteps: int, num_epochs: int, rnd_seed = 42, log = False):
+def train(n_iterations: int, n_timesteps: int, num_epochs: int, rnd_seed = 42, log = False, Lambda = 1, gamma = 1):
     torch.manual_seed(rnd_seed)
     np.random.seed(rnd_seed)
 
@@ -37,6 +37,9 @@ def train(n_iterations: int, n_timesteps: int, num_epochs: int, rnd_seed = 42, l
     observation, _ = env.reset()
     observation = torch.as_tensor(observation, dtype=torch.float32)
     observations, actions, log_probs, rewards, values, terminateds, truncateds = rollout_buffer(n_timesteps, observation_dim)
+
+    advantages = torch.zeros(n_timesteps)
+    truncated_values = torch.zeros(n_timesteps)
 
     for iteration in range(n_iterations):
         # Rollout sammeln
@@ -59,24 +62,53 @@ def train(n_iterations: int, n_timesteps: int, num_epochs: int, rnd_seed = 42, l
             terminateds[timestep] = terminated
             truncateds[timestep] = truncated
 
-            done = terminated or truncated
+            if truncated and not terminated:
+                with torch.no_grad():
+                    truncated_values[timestep] = critic(torch.as_tensor(next_observation, dtype=torch.float32))
 
-            if done:
+            if terminated or truncated:
                 next_observation, _ = env.reset()
 
             observation = torch.as_tensor(next_observation, dtype=torch.float32)
 
         # GAE
+        with torch.no_grad():
+            last_value = critic(observation)
+            advantage = 0
+
+            for t in reversed(range(n_timesteps)):
+                next_value = 0
+
+                if terminateds[t]:
+                    next_value = 0
+                elif truncateds[t]:
+                    next_value = truncated_values[t]
+                elif t == n_timesteps - 1:
+                    next_value = last_value
+                else:
+                    next_value = values[t + 1]
+
+                if terminateds[t] or truncateds[t]:
+                    advantage = 0
+
+                delta = rewards[t] + gamma * next_value - values[t]
+                advantage = delta + gamma * Lambda * advantage
+
+                advantages[t] = advantage
+
+            # Returns für den Critic
+            returns = advantages + values
+            print(returns)
 
         for epoch in range(num_epochs):
             # Actor und Critic trainieren
             pass
 
     if log:
-        print(observations, actions, log_probs, rewards, values, dones)
+        print(observations, actions, log_probs, rewards, values, truncateds, terminateds)
 
 
-train(1, 128, 1, 42)
+# train(1, 128, 1, 42)
 train(2, 5, 1, 42, True)
 
 #iterate
