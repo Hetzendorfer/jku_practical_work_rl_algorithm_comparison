@@ -28,9 +28,12 @@ def rollout_buffer(n_timesteps, observation_dim):
         torch.zeros(n_timesteps, dtype=torch.bool)
     )
 
-def train(n_iterations: int, n_timesteps: int, num_epochs: int, rnd_seed = 42, log = False, Lambda = 1, gamma = 1, epsilon = 0.2, value_coef=0.5, entropy_coef=0.01):
+def train(n_iterations: int, n_timesteps: int, num_epochs: int, rnd_seed = 42, log = False, Lambda = 1, gamma = 1, epsilon = 0.2, value_coef=0.5, entropy_coef=0.01, learning_rate = 2.5e-4, max_grad_norm = 0.5):
     torch.manual_seed(rnd_seed)
     np.random.seed(rnd_seed)
+
+    parameters = list(actor.parameters()) + list(critic.parameters())
+    optimizer = torch.optim.Adam(parameters, lr=learning_rate)
 
     global_step = 0
 
@@ -123,24 +126,17 @@ def train(n_iterations: int, n_timesteps: int, num_epochs: int, rnd_seed = 42, l
             entropy_bonus = entropy.mean()
 
             total_loss = policy_loss + value_coef * value_loss - entropy_coef * entropy_bonus
+            optimizer.zero_grad()
             total_loss.backward()
+            torch.nn.utils.clip_grad_norm_(parameters, max_grad_norm)
+
+            optimizer.step()
+            
 
     if log:
         print(observations, actions, log_probs, rewards, values, truncateds, terminateds)
 
 
-# train(1, 128, 1, 42)
-train(2, 5, 1, 42, False)
-
-#iterate
-
-    # for every Actor:
-        #execute policy for T timesteps = "fixed-length trajectory segments"
-        #Advantages (GAE)
-
-    # for K Epochs:
-        # Policy and Critic with mini batches
-
-    # update old policy
+train(2, 128, 4, 42)
 
 env.close()
