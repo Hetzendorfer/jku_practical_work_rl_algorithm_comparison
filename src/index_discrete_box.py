@@ -28,7 +28,7 @@ def rollout_buffer(n_timesteps, observation_dim):
         torch.zeros(n_timesteps, dtype=torch.bool)
     )
 
-def train(n_iterations: int, n_timesteps: int, num_epochs: int, rnd_seed = 42, log = False, Lambda = 1, gamma = 1):
+def train(n_iterations: int, n_timesteps: int, num_epochs: int, rnd_seed = 42, log = False, Lambda = 1, gamma = 1, epsilon = 0.2):
     torch.manual_seed(rnd_seed)
     np.random.seed(rnd_seed)
 
@@ -98,18 +98,35 @@ def train(n_iterations: int, n_timesteps: int, num_epochs: int, rnd_seed = 42, l
 
             # Returns für den Critic
             returns = advantages + values
-            print(returns)
+            print("returns", returns)
 
         for epoch in range(num_epochs):
             # Actor und Critic trainieren
-            pass
+            new_distribution = actor.get_distribution(observations)
+            new_log_probs = new_distribution.log_prob(actions)
+
+            prob_ratio = torch.exp(new_log_probs - log_probs)
+            surrogate_1 = prob_ratio * advantages
+            clipped_ratio = torch.clip(prob_ratio, 1 - epsilon, 1 + epsilon)
+            surrogate_2 = clipped_ratio * advantages
+
+            clipped_objective = torch.mean(torch.minimum(surrogate_1, surrogate_2))
+
+            # PyTorch minimiert standardmäßig den loss, aber PPO ist ein Maximierungsproblem
+            policy_loss = -clipped_objective
+
+            print("Old Log Probabilities:", log_probs)
+            print("New Log Probabilities:", new_log_probs)
+            print("Ratio:", prob_ratio)
+            print("Advantages:", advantages)
+            print("Policy Loss:", policy_loss)
 
     if log:
         print(observations, actions, log_probs, rewards, values, truncateds, terminateds)
 
 
 # train(1, 128, 1, 42)
-train(2, 5, 1, 42, True)
+train(2, 5, 1, 42, False)
 
 #iterate
 
