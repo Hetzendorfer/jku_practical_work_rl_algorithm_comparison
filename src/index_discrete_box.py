@@ -28,7 +28,7 @@ def rollout_buffer(n_timesteps, observation_dim):
         torch.zeros(n_timesteps, dtype=torch.bool)
     )
 
-def train(n_iterations: int, n_timesteps: int, num_epochs: int, rnd_seed = 42, log = False, Lambda = 1, gamma = 1, epsilon = 0.2):
+def train(n_iterations: int, n_timesteps: int, num_epochs: int, rnd_seed = 42, log = False, Lambda = 1, gamma = 1, epsilon = 0.2, value_coef=0.5, entropy_coef=0.01):
     torch.manual_seed(rnd_seed)
     np.random.seed(rnd_seed)
 
@@ -115,14 +115,15 @@ def train(n_iterations: int, n_timesteps: int, num_epochs: int, rnd_seed = 42, l
             # PyTorch minimiert standardmäßig den loss, aber PPO ist ein Maximierungsproblem
             policy_loss = -clipped_objective
 
-            print("Old Log Probabilities:", log_probs)
-            print("New Log Probabilities:", new_log_probs)
-            print("Ratio:", prob_ratio)
-            print("Advantages:", advantages)
-            print("Policy Loss:", policy_loss)
-
             new_values = critic(observations)
             value_loss = torch.mean(torch.pow(new_values - (advantages + values), 2))
+
+            entropy = new_distribution.entropy()
+
+            entropy_bonus = entropy.mean()
+
+            total_loss = policy_loss + value_coef * value_loss - entropy_coef * entropy_bonus
+            total_loss.backward()
 
     if log:
         print(observations, actions, log_probs, rewards, values, truncateds, terminateds)
